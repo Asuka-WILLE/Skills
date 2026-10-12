@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "codex-md-translate-jsonl event v1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "sequence", "type", "role", "role_basis", "source", "kind", "content", "raw", "source_lines"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "id": {"type": "string", "pattern": "^e[0-9]{6,}$"},
+    "sequence": {"type": "integer", "minimum": 1},
+    "type": {"enum": ["message", "plan", "reasoning", "activity", "raw"]},
+    "role": {"enum": ["user", "assistant", "unknown"]},
+    "role_basis": {"enum": ["explicit_heading", "export_layout", "unavailable"]},
+    "source": {"const": "codex"},
+    "kind": {"type": "string", "minLength": 1},
+    "content": {"type": "string"},
+    "raw": {"type": "string", "minLength": 1},
+    "source_lines": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {"type": "integer", "minimum": 1}
+    },
+    "label": {"type": "string"},
+    "context_group": {"type": "string", "pattern": "^e[0-9]{6,}$"}
+  }
+}

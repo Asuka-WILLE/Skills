@@ -1,0 +1,4 @@
+interface:
+  display_name: "codex-md-translate-jsonl"
+  short_description: "将 Codex Markdown 会话转为可追溯 JSONL，并生成供另一位 Agent 接手的开发上下文"
+  default_prompt: "使用 $codex-md-translate-jsonl 处理我提供的 Codex Markdown 会话，保留完整历史并生成开发交接上下文。"

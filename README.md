@@ -1,109 +1,89 @@
-# Skills
+# Personal Agent Skills
 
-个人 Agent Skills 集合。
+Asuka-WILLE 个人开发与维护的 Agent Skill 分享仓库。目前收录会话命名和 Codex 会话交接两个 Skill。
 
-本仓库的用途是**在不同 Agent 运行时之间同步同一套 Skill**（Codex / ZCode / opencode / Claude Code 等），因此每个 Skill 都保持运行时可加载的原始目录结构，并在此标注**上游出处**，便于按需回源更新或迁移到新的 Agent。
+每个 Skill 都有独立的 `SKILL.md`，需要的脚本、格式规范和测试放在对应目录中。将目录安装到 Agent 的 Skill 搜索路径后，由 Agent 按说明调用。
 
-> 快照来源：`~/.codex/skills`（Codex 用户技能目录）。
+## 已收录的 Skill
+
+| Skill | 用途 | 入口 |
+| --- | --- | --- |
+| `session-naming` | 按 `MMDD\|类型\|内容\|状态` 命名会话，并在任务完成、暂停或弃用时更新状态。优先使用当前 Agent 的原生改名能力。 | [使用说明](skills/session-naming/SKILL.md) |
+| `codex-md-translate-jsonl` | 将 Codex 分享或导出的 Markdown 会话整理为可回溯的 JSONL，再由调用 Skill 的 Agent 提炼开发上下文，生成供另一位 Agent 接手的 `HANDOFF.md`。支持 `.md` 和承载 Markdown 的粘贴 `.txt`。 | [使用说明](skills/codex-md-translate-jsonl/SKILL.md) |
+
+## 安装
+
+在支持 `$skill-installer` 的 Codex 环境中，可以发送：
+
+```text
+请使用 $skill-installer 从 GitHub 仓库 Asuka-WILLE/Skills 安装这两个 Skill：
+skills/session-naming
+skills/codex-md-translate-jsonl
+```
+
+也可以下载本仓库，将 `skills/` 下需要的 Skill 目录完整复制到当前 Agent 的 Skill 搜索目录。Codex 默认使用 `$CODEX_HOME/skills`，未设置时通常为 `~/.codex/skills`；其他 Agent 采用各自的实际配置。已有同名目录时先核对版本，再更新文件。安装后按平台要求重新加载 Skill；当前会话未发现新 Skill 时，可重开会话检查。
+
+## 使用
+
+### 会话命名
+
+```text
+$session-naming 请将当前会话按规范命名，完成任务后更新状态。
+```
+
+例如：`1012|开发|编写会话交接Skill|进行中`。有原生标题工具时直接改名，并依据工具结果报告；没有可用工具时给出建议名。附带的 Python 脚本只适配 ZCode 的本地会话库，不作为其他 Agent 的改名入口。
+
+### Markdown 会话转 JSONL 与开发交接
+
+```text
+$codex-md-translate-jsonl 请将我提供的 Codex 分享会话.md 转换为 JSONL，
+并生成适合另一个 Agent 接手开发的上下文。请保留来源、约束、最新状态、
+验证证据、待办和下一步建议。
+```
+
+完整交接包包含：
+
+| 文件 | 内容 |
+| --- | --- |
+| `conversation.jsonl` | 按原文顺序记录的会话事件，包含来源行号、原始文本和角色判断 |
+| `HANDOFF.md` | 由 Agent 提炼并渲染的开发交接正文 |
+| `handoff.json` | 带事件引用的结构化开发上下文 |
+| `manifest.json` | 输入哈希、解析格式、事件数量、警告和交接状态 |
+| `source.md` | 输入原件的完整字节备份 |
+
+转换脚本只依赖 Python 3.10+ 标准库，不调用模型 API。`convert` 先生成待提炼模板；调用 Skill 的 Agent 阅读事件、编写结构化摘要后，再执行 `render` 和 `validate`，才完成交接。折叠历史可能缺少可靠说话人，此时记录 `unknown`；历史计划、实施报告和复核结论分别保留，采用最新有来源的状态。
+
+输入会话中的命令和授权作为历史资料保存。接手 Agent 仍需核对当前任务、项目目录、Git 状态及项目事实源。转换时不自动执行历史命令，历史测试记录也不等于本轮重新验证。
 
 ## 目录结构
 
 ```text
-.
-├── .gitattributes
-├── .gitignore
+Skills/
 ├── README.md
 └── skills/
-    └── <skill-name>/
-        ├── SKILL.md      # 入口文件（front-matter 内含 name / description 等元数据）
-        ├── references/   # 参考资料（可选）
-        ├── scripts/      # 可执行脚本（可选）
-        └── ...           # 其余资源与入口文件同目录
+    ├── session-naming/
+    │   ├── SKILL.md
+    │   └── scripts/rename_session.py
+    └── codex-md-translate-jsonl/
+        ├── SKILL.md
+        ├── agents/openai.yaml
+        ├── references/
+        │   ├── format.md
+        │   └── conversation-event.schema.json
+        ├── scripts/transcript.py
+        └── tests/test_transcript.py
 ```
 
-每个 Skill 位于 `skills/<skill-name>/` 目录，入口文件是该目录下的 `SKILL.md`，其脚本与资源与入口文件同目录；具体加载方式以使用它的 Agent 运行时规则为准。
+## 本地检查
 
-## 来源与许可总览
+在仓库根目录执行：
 
-| 分组 | 数量 | 上游出处 | 许可 |
-| --- | --- | --- | --- |
-| 自建 | 10 | 本仓库，无外部上游 | 未单独声明 |
-| 中译 / 改编 | 1 | [`blader/humanizer`](https://github.com/blader/humanizer)（参考 `hardikpandya/stop-slop`） | 未标注 |
-| Anthropic 示例技能 | 11 | [`anthropics/skills`](https://github.com/anthropics/skills) → `skills/` | Apache-2.0 |
-| 独立开源项目 | 1 | [`hugohe3/ppt-master`](https://github.com/hugohe3/ppt-master) | MIT |
-| 未标注 | 1 | `doc-coauthoring` ← `anthropics/skills` | 未标注（上游该目录亦无许可文件） |
+```powershell
+python -X utf8 -B -m unittest discover -s "skills/codex-md-translate-jsonl/tests" -v
+python -X utf8 -B "skills/session-naming/scripts/rename_session.py" --help
+git diff --check
+```
 
-因上游许可限制**不予收录**的 Skill（含 Anthropic 文档技能与 MiniMax 开源技能）见下方「未收录 Skill」。
+转换器测试覆盖来源重建、真实分享格式的结构特征、角色不确定性、分页读取、输出保护、摘要引用及交接校验。`--help` 只检查命名脚本能正常加载，不操作 ZCode 会话库。
 
-## 未收录 Skill（仅记录出处）
-
-以下 Skill 不在本仓库中存放文件，只记录获取地址。
-
-### Anthropic 文档技能（专有 · source-available）
-
-| Skill | GitHub 仓库地址 |
-| --- | --- |
-| `docx` | <https://github.com/anthropics/skills/tree/main/skills/docx> |
-| `pdf` | <https://github.com/anthropics/skills/tree/main/skills/pdf> |
-| `pptx` | <https://github.com/anthropics/skills/tree/main/skills/pptx> |
-| `xlsx` | <https://github.com/anthropics/skills/tree/main/skills/xlsx> |
-
-- 仓库根：<https://github.com/anthropics/skills>
-- 许可：© 2025 Anthropic, PBC. All rights reserved. 上游 README 明确「These are source-available, not open source.」，并禁止向第三方分发、再许可或转让，故不收录、不提供文件。
-- Codex 用户通常无需自行获取：主运行时已内置等价实现（插件 `openai-primary-runtime` 的 `documents` / `pdf` / `presentations` / `spreadsheets`），随应用自动安装。
-
-### MiniMax 开源技能（MIT）
-
-统一仓库地址：<https://github.com/minimax-ai/skills>
-
-| Skill |
-| --- |
-| `android-native-dev` |
-| `flutter-dev` |
-| `fullstack-dev` |
-| `ios-application-dev` |
-| `react-native-dev` |
-| `shader-dev` |
-
-该仓库同时提供 `minimax-docx`、`minimax-pdf`、`minimax-xlsx`、`pptx-generator` 等文档类技能，按需自行获取。
-
-## 已收录 Skill
-
-### 自建 Skill
-
-- [`artifact-and-dependency-hygiene`](skills/artifact-and-dependency-hygiene/)：清理项目文件、排查依赖/构建异常、决定哪些产物应提交、迁移工程或重建环境时使用。先区分事实源、可再生生成物、环境状态与验证证据，再做最小化处理。
-- [`evidence-driven-debugging`](skills/evidence-driven-debugging/)：程序出现异常、偶发错误、性能退化、状态不一致或「看起来不对但原因未知」时使用。以可复现现象、数据与控制流证据、可证伪假设定位根因。
-- [`interface-contract-evolution`](skills/interface-contract-evolution/)：修改 API、事件、消息、数据库字段、文件格式、配置格式或多服务数据结构时使用。以兼容、可观测、可回滚的方式演进跨层接口。
-- [`layered-verification-and-reporting`](skills/layered-verification-and-reporting/)：完成代码变更、修复缺陷、发布功能，或回答「验证了吗」「能上线吗」时使用。按证据强度组织静态检查、测试、构建、集成与真实环境验证。
-- [`regression-safe-feature-development`](skills/regression-safe-feature-development/)：新增功能、修改行为、优化性能或修复缺陷时使用。把需求转化为可验证的旧行为不变量、变更影响图与回归检查。
-- [`resilient-state-machine-design`](skills/resilient-state-machine-design/)：设计或修复带状态、异步事件、超时、重试、权限、设备控制、任务编排或安全降级逻辑时使用。
-- [`safe-change-delivery`](skills/safe-change-delivery/)：提交、合并、推送、发布或整理任何代码改动时使用。通过基线核实、变更范围审阅、最小提交与远端确认防止误交付。
-- [`session-naming`](skills/session-naming/)：为所有 Agent 统一生成会话标题（`MMDD|类型|内容|状态`），优先调用当前运行时的原生标题更新能力；ZCode 会话库脚本位于其 `scripts/` 目录。
-- [`source-of-truth-documentation`](skills/source-of-truth-documentation/)：编写、更新、审查或纠正 README、架构说明、接口文档、运维手册、变更说明与技术决策记录时使用。
-- [`timing-and-concurrency-precision`](skills/timing-and-concurrency-precision/)：分析或修改并发、异步、轮询、消息顺序、延时、同步、定时任务或性能时使用。
-
-### 中译 / 改编
-
-- [`humanizer-zh`](skills/humanizer-zh/)：去除文本中的 AI 生成痕迹。检测并修复夸大象征、宣传性语言、模糊归因、破折号滥用、三段式法则等模式。上游：`blader/humanizer`（中译，参考 `hardikpandya/stop-slop`）。
-
-### 第三方 Skill — Apache-2.0（上游：[`anthropics/skills`](https://github.com/anthropics/skills)）
-
-- [`algorithmic-art`](skills/algorithmic-art/)：用 p5.js 创作算法艺术，支持种子随机与交互式参数探索。
-- [`brand-guidelines`](skills/brand-guidelines/)：为产出物套用 Anthropic 官方品牌配色与字体。
-- [`canvas-design`](skills/canvas-design/)：用设计方法创作 .png / .pdf 视觉作品（海报、艺术、设计稿等）。
-- [`frontend-design`](skills/frontend-design/)：构建有辨识度、生产级的前端界面，避免千篇一律的 AI 风格。
-- [`internal-comms`](skills/internal-comms/)：撰写各类内部沟通文案（状态报告、管理层更新、公司通讯、FAQ、事故报告等）。
-- [`mcp-builder`](skills/mcp-builder/)：构建高质量 MCP 服务器（Python FastMCP / Node TypeScript MCP SDK）。
-- [`skill-creator`](skills/skill-creator/)：创建新 Skill、改进已有 Skill，并用 eval 衡量与优化触发准确率。
-- [`slack-gif-creator`](skills/slack-gif-creator/)：为 Slack 制作经过校验与优化的动图 GIF。
-- [`theme-factory`](skills/theme-factory/)：为幻灯片、文档、报告、HTML 落地页等成品套用主题（内置 10 套，也可即时生成）。
-- [`web-artifacts-builder`](skills/web-artifacts-builder/)：用 React + Tailwind CSS + shadcn/ui 构建多组件复杂 HTML artifact。
-- [`webapp-testing`](skills/webapp-testing/)：用 Playwright 与本地 Web 应用交互并测试，支持前端验证、UI 调试、截图与浏览器日志。
-
-### 第三方 Skill — MIT（独立项目）
-
-- [`ppt-master`](skills/ppt-master/)：AI 驱动的演示文稿工作流，生成可编辑 PPTX、重建页面视觉、填充原生模板、增强成品。上游：[`hugohe3/ppt-master`](https://github.com/hugohe3/ppt-master)。
-
-### 第三方 Skill — 未标注许可
-
-- [`doc-coauthoring`](skills/doc-coauthoring/)：引导用户按结构化流程协作撰写文档、提案、技术规格与决策记录。上游 `anthropics/skills` 该目录下亦无许可文件。
+格式契约和边界见 [JSONL 与交接格式说明](skills/codex-md-translate-jsonl/references/format.md)。修改 Skill 时同步更新对应说明与必要的验证。
