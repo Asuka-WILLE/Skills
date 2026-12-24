@@ -1,0 +1,10 @@
+.eva svg{display:block;width:100%;height:auto;overflow:hidden;background:black}
+.eva .jp{font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP","Source Han Serif SC","Noto Serif SC","Songti SC",SimSun,serif}
+.eva .latin{font-family:Arial,"Microsoft YaHei",sans-serif}
+.eva .roman{font-family:"Times New Roman",serif}
+.eva .mono{font-family:Consolas,monospace}
+.eva.film svg{filter:blur(.52px) saturate(1.1)}
+.eva.film text{filter:drop-shadow(0 0 2px #ff430594)}
+.eva.film .jp{filter:drop-shadow(0 0 3px #f2390e77)}
+@media print{.eva.film svg,.eva.film text,.eva.film .jp{filter:none}}
+

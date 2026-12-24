@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第壱観測所 ｜ EVA 设计示例</title>
+<link rel="stylesheet" href="eva.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070607;color:#ffa02d;font:15px Arial,"Microsoft YaHei",sans-serif}
+main{width:min(96%,1180px);margin:3vh auto}
+header,footer{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid;padding:7px 0;flex-wrap:wrap}
+h1{font:800 32px/1 "Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP","Source Han Serif SC","Noto Serif SC","Songti SC",SimSun,serif;letter-spacing:-.06em;margin:0}b{font:700 16px Arial}small{margin-left:auto;font:14px Consolas,monospace}
+section{display:grid;grid-template-columns:1fr 218px;gap:2vw;align-items:center;padding:2vh 0}
+figure{margin:0;display:grid;align-content:center;min-width:0;background:#000;overflow:hidden;aspect-ratio:704/480}
+img{display:block;width:100%}button{color:inherit;background:none;border:1px solid #81401c;font:inherit;padding:8px;min-height:41px;cursor:pointer}
+nav{display:grid;gap:4px}nav button{display:flex;justify-content:space-between;align-items:center;text-align:left}
+button[aria-pressed=true],button:hover{background:#ff9224;color:black}button:focus-visible{outline:3px solid white}
+footer{border-top:1px solid;border-bottom:none;align-items:center}output{color:#68e6b1;margin-right:auto}p{line-height:1.55;color:#e8b278;margin-bottom:0}
+@media(max-width:800px){section{display:block}nav{margin-top:12px;grid-template-columns:1fr 1fr}h1{font-size:25px}nav button{font-size:13px}output{width:100%}}
+</style>
+<main><header><h1>第壱観測所</h1><b>DISPLAY TEST / 08</b><small>LOCAL ▪ SIMULATION</small></header>
+<section><figure class="eva film"></figure><aside><nav></nav><p></p></aside></section>
+<footer><output></output><button id="alt">切换状态</button><button id="play">播放</button><a href="telemetry.html" style="color:inherit">分段监控</a><a href="instruments.html" style="color:inherit">七种读法</a><a href="load.html" style="color:inherit">滑动测试</a><button id="fx" aria-pressed="true">胶片柔化</button></footer></main>
+<script src="eva.js"></script>
+<script>
+const $=q=>document.querySelector(q)
+const list=[
+ ['vote','决议',112,'对照三块板的轮廓。单席否决时只改变该席与结论。',{status:'承認',colors:['#55f4ac','#55f4ac','#55f4ac'],code:240}],
+ ['clock','限时',140,'主位和小位共用底线。切换至最后十秒，或播放倒计时。',{cs:987,mode:0}],
+ ['border','分区',135,'沿节点编号追踪边界。切换后观察断点位置。',{limits:[4,7,6]}],
+ ['psych','心象',71,'左侧等距通道收束于同一基点，右侧轨迹逐步发散。',{sub:'Phase 5',phase:2}],
+ ['wave','谐波',108,'相位差形成交织带，十字与标尺保持静止。',{amplitude:67}],
+ ['verdict','识别',81,'文字占满视场，独立的朱红印框标记结论。',{subject:'SIGNAL 07',header:'SPECTRUM ANALYSIS',result:'UNKNOWN',footer:'CHANNEL 07'}],
+ ['warning','警报',162,'全屏反相，靠条带和字宽建立秩序。',{word:'LOCKED',head:'CAUTION',system:'ACCESS CONTROL',id:'GATE-09'}],
+ ['route','线路','wide','宽屏参考。沿折线阅读模块连接，切换后高亮一路。',{active:4}]
+]
+let index=0,changed=false,t=0,timer=0,last=0
+const fig=$('figure'),play=$('#play'),alt=$('#alt'),fx=$('#fx')
+function render(){
+ const [kind,name,ref,desc,option]=list[index]
+ const data=changed?{...option}:{}
+ if(kind==='clock')data.cs=Math.max(0,(data.cs??29987)-Math.floor(t/10))
+ if(kind==='wave'||kind==='psych')data.phase=(data.phase||0)+t*.001
+ fig.innerHTML=Eva.draw(kind,{...data,alt:name+" 模拟"})
+ fig.classList.toggle('film',fx.ariaPressed==='true'&&kind!=='route')
+ $('output').textContent=kind.toUpperCase()+' / SVG '+(changed?'B':'A')
+ $('p').textContent=desc
+
+ play.hidden=!['clock','wave','psych'].includes(kind)
+
+ fx.hidden=kind==='route'
+}
+function stop(){clearInterval(timer);timer=0;play.textContent='播放'}
+list.forEach(([k,s],i)=>{
+ const b=document.createElement('button')
+ b.innerHTML='<b>0'+(i+1)+' '+k.toUpperCase()+'</b>'+s
+ b.onclick=()=>{stop();index=i;changed=false;t=0;document.querySelectorAll('nav button').forEach(x=>x.ariaPressed=String(x===b));render()}
+ $('nav').append(b)
+})
+alt.onclick=()=>{stop();t=0;changed=!changed;render()}
+
+fx.onclick=()=>{fx.ariaPressed=String(fx.ariaPressed!=='true');render()}
+play.onclick=()=>{
+ if(timer)return stop()
+ if(index===1&&t>=(changed?9870:299870))t=0
+ play.textContent='暂停';last=performance.now()
+ timer=setInterval(()=>{const now=performance.now();t+=now-last;last=now;render();if(index===1&&t>=(changed?9870:299870))stop()},50)
+}
+$('nav button').click()
+</script></html>

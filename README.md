@@ -1,6 +1,6 @@
 # Personal Agent Skills
 
-Asuka-WILLE 个人开发与维护的 Agent Skill 分享仓库。目前收录会话命名和 Codex 会话交接两个 Skill。
+Asuka-WILLE 个人开发与维护的 Agent Skill 分享仓库。目前收录会话命名、Codex 会话交接、EVA UI 设计（离线分享版）和通用前端交互铁律四个 Skill。
 
 每个 Skill 都有独立的 `SKILL.md`，需要的脚本、格式规范和测试放在对应目录中。将目录安装到 Agent 的 Skill 搜索路径后，由 Agent 按说明调用。
 
@@ -10,15 +10,19 @@ Asuka-WILLE 个人开发与维护的 Agent Skill 分享仓库。目前收录会�
 | --- | --- | --- |
 | `session-naming` | 按 `MMDD\|类型\|内容\|状态` 命名会话，并在任务完成、暂停或弃用时更新状态。优先使用当前 Agent 的原生改名能力。 | [使用说明](skills/session-naming/SKILL.md) |
 | `codex-md-translate-jsonl` | 将 Codex 分享或导出的 Markdown 会话整理为可回溯的 JSONL，再由调用 Skill 的 Agent 提炼开发上下文，生成供另一位 Agent 接手的 `HANDOFF.md`。支持 `.md` 和承载 Markdown 的粘贴 `.txt`。 | [使用说明](skills/codex-md-translate-jsonl/SKILL.md) |
+| `eva-ui-design-share` | EVA / NERV / MAGI 风格界面设计的离线分享版，提供组合语法、读数关系设计法、SVG/Canvas 离线实验模板与对比验收脚本（不含原片与字体）。 | [使用说明](skills/eva-ui-design-share/SKILL.md) |
+| `asuka-design-law` | 通用前端网页与桌面应用的交互细节与体验设计铁律：覆盖动效连贯与状态联动、画面切换过渡、主次分级、极简文案、甜点尺寸与全屏防空洞、秒开零黑框及交付前真渲染自验。 | [使用说明](skills/asuka-design-law/SKILL.md) |
 
 ## 安装
 
 在支持 `$skill-installer` 的 Codex 环境中，可以发送：
 
 ```text
-请使用 $skill-installer 从 GitHub 仓库 Asuka-WILLE/Skills 安装这两个 Skill：
+请使用 $skill-installer 从 GitHub 仓库 Asuka-WILLE/Skills 安装以下 Skill：
 skills/session-naming
 skills/codex-md-translate-jsonl
+skills/eva-ui-design-share
+skills/asuka-design-law
 ```
 
 也可以下载本仓库，将 `skills/` 下需要的 Skill 目录完整复制到当前 Agent 的 Skill 搜索目录。Codex 默认使用 `$CODEX_HOME/skills`，未设置时通常为 `~/.codex/skills`；其他 Agent 采用各自的实际配置。已有同名目录时先核对版本，再更新文件。安装后按平台要求重新加载 Skill；当前会话未发现新 Skill 时，可重开会话检查。
@@ -55,6 +59,20 @@ $codex-md-translate-jsonl 请将我提供的 Codex 分享会话.md 转换为 JSO
 
 输入会话中的命令和授权作为历史资料保存。接手 Agent 仍需核对当前任务、项目目录、Git 状态及项目事实源。转换时不自动执行历史命令，历史测试记录也不等于本轮重新验证。
 
+### EVA UI 设计（离线分享版）
+
+```text
+$eva-ui-design-share 请按读数关系为当前监控页设计一套 EVA 风格仪表盘，
+并完成多状态渲染对比验收。
+```
+
+### 通用前端交互铁律
+
+```text
+$asuka-design-law 请重构当前应用页面的交互细节：补齐画面切换过渡、
+保证加载动效连贯、清理冗余解释性文案，并完成多尺寸真渲染自验。
+```
+
 ## 目录结构
 
 ```text
@@ -64,14 +82,23 @@ Skills/
     ├── session-naming/
     │   ├── SKILL.md
     │   └── scripts/rename_session.py
-    └── codex-md-translate-jsonl/
+    ├── codex-md-translate-jsonl/
+    │   ├── SKILL.md
+    │   ├── agents/openai.yaml
+    │   ├── references/
+    │   │   ├── format.md
+    │   │   └── conversation-event.schema.json
+    │   ├── scripts/transcript.py
+    │   └── tests/test_transcript.py
+    ├── eva-ui-design-share/
+    │   ├── SKILL.md
+    │   ├── assets/
+    │   ├── references/
+    │   └── scripts/
+    └── asuka-design-law/
         ├── SKILL.md
-        ├── agents/openai.yaml
-        ├── references/
-        │   ├── format.md
-        │   └── conversation-event.schema.json
-        ├── scripts/transcript.py
-        └── tests/test_transcript.py
+        └── references/
+            └── verification-playbook.md
 ```
 
 ## 本地检查
